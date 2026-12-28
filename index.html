@@ -1,666 +1,934 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
     <title>Switch Library - 1カラムレイアウト</title>
     <style>
-        body { 
-            font-family: sans-serif; 
-            background: #1a1a1a; 
-            margin: 0; 
-            padding: 10px; 
-            color: #333; 
-        }
-        .container { 
-            max-width: 1400px; 
-            margin: 0 auto; 
-            background: white; 
-            border-radius: 20px; 
-            box-shadow: 0 10px 40px rgba(0,0,0,0.5); 
-            overflow: hidden; 
-        }
-        
-        /* ヘッダー */
-        .header { 
-            background: #e60012; 
-            color: white; 
-            padding: 10px 20px; 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            border-bottom: 4px solid #b3000e; 
-        }
-        .header h1 { 
-            margin: 0; 
-            font-size: 18px; 
-            letter-spacing: 1px; 
-        }
-        .count-area { 
-            display: flex; 
-            align-items: baseline; 
-            gap: 5px; 
-        }
-        .count-num { 
-            font-size: 32px; 
-            font-weight: 900; 
-            margin: 0; 
-        }
-        .count-unit { 
-            font-size: 14px; 
-            opacity: 0.8; 
-        }
-        
-        /* パネル全体を2列に */
-        .main-content {
-            display: grid;
-            grid-template-columns: 1fr 2fr;
-            gap: 20px;
-            padding: 20px;
-        }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        font-family: "筑紫A丸ゴシック B", "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", sans-serif;
+        background: #1a1a1a;
+        color: #333;
+        font-size: 18px;
+        line-height: 1.6;
+        padding: 16px;
+        padding-bottom: max(16px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        background: #fff;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        /* overflow: hidden だとURLバーの sticky が効かなくなるため clip にする
+           （角丸のはみ出し防止は hidden と同じく効く） */
+        overflow: clip;
+      }
 
-        /* 左カラム：追加・検索・バックアップ */
-        .left-column {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
+      /* ヘッダー */
+      .header {
+        background: #e60012;
+        color: #fff;
+        padding: 10px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 4px solid #b3000e;
+        gap: 12px;
+      }
+      .header h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
 
-        .panel { 
-            padding: 20px; 
-            border: 1px solid #eee; 
-            border-radius: 10px;
-            background: #fafafa;
-        }
-        .section-title { 
-            font-size: 16px; 
-            font-weight: bold; 
-            color: #666; 
-            margin-bottom: 10px; 
-            display: block; 
-        }
+      /* ページURLバー（上部）
+         スクロールしても消えないよう、画面上部に固定表示（sticky）する */
+      .url-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        background: #eaf4ff;
+        border-bottom: 3px solid #007bff;
+        padding: 16px 20px;
+        font-size: 18px;
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        box-shadow: 0 4px 14px rgba(0, 74, 153, 0.25);
+      }
+      .url-label { font-weight: 800; color: #004a99; flex-shrink: 0; font-size: 19px; }
+      .url-link {
+        color: #0056b3;
+        font-weight: 800;
+        font-size: 19px;
+        text-decoration: underline;
+        word-break: break-all;
+        min-height: 52px;
+        display: inline-flex;
+        align-items: center;
+        flex: 1 1 280px;
+        background: #fff;
+        border: 2px solid #007bff;
+        border-radius: 12px;
+        padding: 10px 14px;
+        line-height: 1.4;
+      }
+      .url-open {
+        background: #007bff;
+        color: #fff;
+        font-weight: 800;
+        font-size: 18px;
+        text-decoration: none;
+        min-height: 52px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 20px;
+        border-radius: 12px;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+      .url-open:active { background: #0056b3; }
+      .count-area { display: flex; align-items: baseline; gap: 5px; flex-shrink: 0; }
+      .count-num { font-size: 32px; font-weight: 900; margin: 0; line-height: 1; }
+      .count-unit { font-size: 14px; opacity: 0.85; }
 
-        /* 追加ボタンと入力 */
-        .add-input { 
-            width: 100%; 
-            padding: 15px; 
-            border: 3px solid #ddd; 
-            border-radius: 10px; 
-            font-size: 18px; 
-            box-sizing: border-box; 
-            margin-bottom: 10px; 
-        }
-        .btn-add { 
-            background: #e60012; 
-            color: white; 
-            width: 100%; 
-            font-size: 20px; 
-            padding: 15px; 
-            border: none; 
-            border-radius: 10px; 
-            font-weight: bold; 
-            cursor: pointer; 
-        }
+      /* パネル全体を2列に */
+      .main-content {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 20px;
+        padding: 20px;
+        align-items: start;
+      }
 
-        /* 検索エリア */
-        .search-panel { 
-            padding: 15px; 
-            background: #f0f8ff; 
-            border: 1px solid #d0e8ff;
-            border-radius: 10px;
-        }
-        .search-row { 
-            display: flex; 
-            gap: 8px; 
-            align-items: center; 
-        }
-        .search-input { 
-            flex: 1; 
-            padding: 10px 12px; 
-            border: 2px solid #ccc; 
-            border-radius: 6px; 
-            font-size: 16px; 
-        }
-        .btn-search { 
-            background: #333; 
-            color: white; 
-            padding: 10px 15px; 
-            font-size: 14px; 
-            border: none; 
-            border-radius: 6px; 
-            cursor: pointer; 
-        }
-        .btn-reset { 
-            background: #bbb; 
-            color: white; 
-            padding: 10px 15px; 
-            font-size: 14px; 
-            border: none; 
-            border-radius: 6px; 
-            cursor: pointer; 
-        }
+      /* 左カラム：追加・検索・バックアップ */
+      .left-column { display: flex; flex-direction: column; gap: 15px; }
+      .panel {
+        padding: 20px;
+        border: 1px solid #eee;
+        border-radius: 10px;
+        background: #fafafa;
+      }
+      .section-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #666;
+        margin-bottom: 10px;
+        display: block;
+      }
+      input, button { font: inherit; }
+      button { cursor: pointer; }
 
-        /* バックアップセクション */
-        .backup-panel { 
-            background: #f0faff; 
-            border: 3px dashed #007bff; 
-            border-radius: 15px; 
-            padding: 20px; 
-        }
-        .btn-export { 
-            background: #007bff; 
-            color: white; 
-            width: 100%; 
-            margin-bottom: 10px; 
-            font-size: 18px; 
-            padding: 15px; 
-            border: none; 
-            border-radius: 10px; 
-            font-weight: bold; 
-            cursor: pointer; 
-        }
-        .btn-import { 
-            background: #28a745; 
-            color: white; 
-            width: 100%; 
-            font-size: 18px; 
-            padding: 15px; 
-            border: none; 
-            border-radius: 10px; 
-            font-weight: bold; 
-            cursor: pointer; 
-        }
+      /* 追加 */
+      .add-input {
+        width: 100%;
+        padding: 12px 14px;
+        border: 3px solid #ddd;
+        border-radius: 12px;
+        font-size: 18px;
+        margin-bottom: 10px;
+        min-height: 52px;
+        background: #fff;
+        color: #222;
+      }
+      .btn-add {
+        background: #e60012;
+        color: #fff;
+        width: 100%;
+        font-size: 20px;
+        min-height: 52px;
+        padding: 12px 18px;
+        border: none;
+        border-radius: 12px;
+        font-weight: 700;
+      }
+      .btn-add:active { background: #b3000e; }
+      .similar-warning {
+        display: none;
+        background: #fff3cd;
+        border: 2px solid #e6a817;
+        color: #664d03;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-top: 12px;
+        font-size: 16px;
+        line-height: 1.55;
+        word-break: break-word;
+      }
+      .similar-warning.show { display: block; }
+      .similar-warning .similar-title { font-weight: 800; display: block; margin-bottom: 4px; }
+      .similar-warning ul { margin: 6px 0 0; padding-left: 20px; }
+      .similar-warning li { margin: 2px 0; }
 
-        /* 右カラム：リスト表示（1列グリッド） */
-        .list-area { 
-            height: 1200px; 
-            overflow-y: auto; 
-            background: #fff; 
-            border: 1px solid #eee;
-            border-radius: 10px;
-            padding: 10px;
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 10px;
-            align-content: start;
-        }
-        
-        .item { 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            padding: 12px 15px; 
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            background: #fafafa;
-            transition: all 0.2s;
-        }
-        .item:hover {
-            background: #f0f0f0;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-        
-        .item-name { 
-            font-size: 14px; 
-            font-weight: 600; 
-            color: #000; 
-            flex: 1; 
-            margin-right: 10px;
-            line-height: 1.4;
-        }
-        .btn-del { 
-            color: #ff4d4d; 
-            border: 2px solid #ff4d4d; 
-            padding: 4px 8px; 
-            font-size: 12px; 
-            border-radius: 6px; 
-            background: white; 
-            cursor: pointer;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
+      /* 検索 */
+      .search-panel {
+        padding: 15px;
+        background: #f0f8ff;
+        border: 1px solid #d0e8ff;
+        border-radius: 10px;
+      }
+      .search-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+      .search-input {
+        flex: 1 1 140px;
+        padding: 10px 12px;
+        border: 2px solid #ccc;
+        border-radius: 12px;
+        font-size: 18px;
+        min-height: 52px;
+        background: #fff;
+        color: #222;
+      }
+      .btn-search, .btn-reset {
+        color: #fff;
+        padding: 10px 15px;
+        font-size: 17px;
+        font-weight: 700;
+        border: none;
+        border-radius: 12px;
+        min-height: 52px;
+      }
+      .btn-search { background: #333; }
+      .btn-reset { background: #bbb; }
 
-        .footer-tools { 
-            padding: 15px; 
-            background: #eee; 
-            text-align: center; 
-            grid-column: 1 / -1;
-        }
+      /* バックアップ */
+      .backup-panel {
+        background: #f0faff;
+        border: 3px dashed #007bff;
+        border-radius: 15px;
+        padding: 20px;
+      }
+      .btn-export, .btn-import {
+        color: #fff;
+        width: 100%;
+        font-size: 18px;
+        min-height: 52px;
+        padding: 12px 18px;
+        border: none;
+        border-radius: 12px;
+        font-weight: 700;
+      }
+      .btn-export { background: #007bff; margin-bottom: 10px; }
+      .btn-import { background: #28a745; }
+      .status-msg { margin: 12px 0 0; font-size: 16px; color: #0a6c2f; min-height: 1.6em; }
+      .status-msg.error { color: #c00; }
 
-        /* モバイル対応 */
-        @media (max-width: 1200px) {
-            .main-content {
-                grid-template-columns: 1fr;
-            }
-        }
+      /* 右カラム：リスト */
+      .list-area {
+        height: min(1200px, calc(100dvh - 40px));
+        min-height: 320px;
+        overflow-y: auto;
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 10px;
+        padding: 10px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        align-content: start;
+      }
+      .item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background: #fafafa;
+        transition: opacity 0.3s ease, transform 0.3s ease, background 0.2s ease, box-shadow 0.2s ease;
+      }
+      .item:hover {
+        background: #f0f0f0;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      }
+      .item.leaving {
+        opacity: 0;
+        transform: translateX(32px);
+      }
 
-        @media (max-width: 768px) {
-            .list-area {
-                height: 800px;
-            }
-            .item-name {
-                font-size: 13px;
-            }
-        }
+      /* 右カラムと削除予定バー */
+      .right-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+      .right-column .list-area { height: min(1140px, calc(100dvh - 100px)); }
+      .pending-bar {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        background: #fff5f5;
+        border: 2px solid #ffb3b3;
+        border-radius: 10px;
+        padding: 12px 15px;
+      }
+      .pending-bar.show { display: flex; }
+      .pending-text { flex: 1 1 180px; font-size: 16px; font-weight: 600; color: #a00; word-break: break-word; }
+      .btn-undo, .btn-commit {
+        padding: 8px 14px;
+        font-size: 16px;
+        font-weight: 700;
+        min-height: 44px;
+        border-radius: 8px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .btn-undo { background: #fff; color: #333; border: 2px solid #999; }
+      .btn-commit { background: #e60012; color: #fff; border: 2px solid #e60012; }
+      .item-name {
+        font-size: 19px;
+        font-weight: 600;
+        color: #000;
+        flex: 1;
+        line-height: 1.5;
+        word-break: break-word;
+      }
+      .btn-del {
+        color: #ff4d4d;
+        border: 2px solid #ff4d4d;
+        padding: 8px 14px;
+        font-size: 16px;
+        font-weight: 700;
+        min-height: 44px;
+        border-radius: 8px;
+        background: #fff;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .empty-msg {
+        padding: 24px 12px;
+        text-align: center;
+        color: #888;
+        font-size: 17px;
+      }
+
+      /* 確認ダイアログ（ページ内） */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.55);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 50;
+      }
+      .modal-overlay.open { display: flex; }
+      .modal {
+        background: #fff;
+        color: #222;
+        border-radius: 16px;
+        padding: 24px;
+        max-width: 420px;
+        width: 100%;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+      }
+      .modal p { margin: 0 0 20px; font-size: 18px; line-height: 1.6; word-break: break-word; }
+      .modal-btns { display: flex; gap: 10px; }
+      .modal-btns button {
+        flex: 1;
+        min-height: 52px;
+        border: none;
+        border-radius: 12px;
+        font-size: 17px;
+        font-weight: 700;
+        padding: 12px;
+      }
+      .btn-cancel { background: #ddd; color: #333; }
+      .btn-ok { background: #e60012; color: #fff; }
+      .btn-ok.blue { background: #007bff; }
+
+      @media (max-width: 1200px) {
+        .main-content { grid-template-columns: 1fr; }
+        .list-area, .right-column .list-area { height: 65dvh; }
+      }
+      @media (max-width: 700px) {
+        body { padding: 8px; font-size: 17px; }
+        .header h1 { font-size: 20px; }
+        .url-bar { padding: 12px; font-size: 17px; flex-direction: column; align-items: stretch; }
+        .url-label { font-size: 18px; }
+        .url-link { font-size: 17px; flex: none; width: 100%; }
+        .url-open { width: 100%; font-size: 18px; }
+        .count-num { font-size: 26px; }
+        .main-content { padding: 12px; gap: 14px; }
+        .search-row { flex-direction: column; }
+        .search-row button, .search-row input { width: 100%; }
+        .search-input { flex: none; }
+        .item-name { font-size: 17px; }
+      }
     </style>
-</head>
-<body>
-
-<div class="container">
-    <div class="header">
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
         <h1>🎮 SWITCH LIBRARY</h1>
         <div class="count-area">
-            <span class="count-num" id="totalCount">0</span>
-            <span class="count-unit">TITLES</span>
+          <span class="count-num" id="totalCount">0</span>
+          <span class="count-unit">TITLES</span>
         </div>
-    </div>
+      </div>
 
-    <div class="main-content">
-        <!-- 左カラム：操作パネル -->
+      <div class="url-bar">
+        <span class="url-label">🌐 見るためのURL</span>
+        <a class="url-link" id="siteUrlLink" href="https://tuyousi0509-cyber.github.io/switch/" rel="noopener">https://tuyousi0509-cyber.github.io/switch/</a>
+        <a class="url-open" id="siteUrlOpen" href="https://tuyousi0509-cyber.github.io/switch/" rel="noopener">開く →</a>
+      </div>
+
+      <div class="main-content">
         <div class="left-column">
-            <!-- 追加パネル -->
-            <div class="panel">
-                <span class="section-title">📝 新規追加</span>
-                <input type="text" id="addInput" class="add-input" placeholder="タイトル名を入力...">
-                <button class="btn-add" onclick="addItem()">追加保存 ＋</button>
-            </div>
+          <div class="panel">
+            <span class="section-title">📝 新規追加</span>
+            <input type="text" id="addInput" class="add-input" placeholder="タイトル名を入力..." />
+            <button class="btn-add" id="addBtn" type="button">追加保存 ＋</button>
+            <div class="similar-warning" id="similarWarning" role="alert" aria-live="polite"></div>
+          </div>
 
-            <!-- 検索パネル -->
-            <div class="search-panel">
-                <span class="section-title">🔍 検索</span>
-                <div class="search-row">
-                    <input type="text" id="searchInput" class="search-input" placeholder="タイトル名で検索...">
-                    <button class="btn-search" onclick="runSearch()">実行</button>
-                    <button class="btn-reset" onclick="resetSearch()">解除</button>
-                </div>
+          <div class="search-panel">
+            <span class="section-title">🔍 検索</span>
+            <div class="search-row">
+              <input type="text" id="searchInput" class="search-input" placeholder="タイトル名で検索..." />
+              <button class="btn-search" id="searchBtn" type="button">実行</button>
+              <button class="btn-reset" id="resetBtn" type="button">解除</button>
             </div>
+          </div>
 
-            <!-- バックアップパネル -->
-            <div class="backup-panel">
-                <span class="section-title">💾 バックアップ</span>
-                <button class="btn-export" onclick="exportToFile()">💾 ファイルに保存</button>
-                <button class="btn-import" onclick="triggerFilePicker()">📂 ファイルから復元</button>
-                <input type="file" id="fileInput" style="display:none" onchange="importFromFile(this.files)">
-            </div>
-
+          <div class="backup-panel">
+            <span class="section-title">💾 バックアップ</span>
+            <button class="btn-export" id="exportBtn" type="button">💾 ファイルに保存</button>
+            <button class="btn-import" id="importBtn" type="button">📂 ファイルから復元</button>
+            <input type="file" id="fileInput" accept=".txt,.json" style="display:none" />
+            <p class="status-msg" id="statusMsg" role="status"></p>
+          </div>
         </div>
 
-        <!-- 右カラム：リスト表示（1列グリッド） -->
-        <div class="list-area" id="listArea"></div>
+        <div class="right-column">
+          <div class="pending-bar" id="pendingBar">
+            <span class="pending-text" id="pendingText"></span>
+            <button class="btn-undo" id="undoBtn" type="button">元に戻す</button>
+            <button class="btn-commit" id="commitBtn" type="button">今すぐ削除</button>
+          </div>
+          <div class="list-area" id="listArea"></div>
+        </div>
+      </div>
     </div>
-</div>
 
-<script>
-    // --- 初期データ (200本以上) ---
-    const DEFAULT_DATA = `2045、月より。
-AIR
-BLUE REFLECTION TIE/帝
-Caligula2 -カリギュラ２-
-CLANNAD
-CLANNAD 光見守る坂道で
-CONTRA ROGUE CORPS 魂斗羅 ローグ コープス
-CRISIS CORE -FINAL FANTASY VII- REUNION
-CRYSTER -クライスタ-
-D.C.Re:tune ～ダ・カーポ～ リチューン
-DeepOne
-ENDER LILIES: Quietus of the Knights
-FAMAGIA(ファーマギア)
-Fate/Samurai Remnant
-FINAL FANTASY Ⅰ～Ⅵ COLLECTION MEMORIAL PACKAGE
-FLOWERS 四季
-FREDERICA(フレデリカ)
-Harmonia
-HHG 女神の終焉
-HIGTSPPD Etoile Paddocl Starirs -ハイスピードエトワール パドックストーリーズ-
-HOLLOW KNIGT -ホローナイト-
-JINKI Infinity
-JINKI RESURRECHION ジンキ・リザレクション
-JUMP FORCE デラックスエディション
-Kanon
-KINGDOM HEARTS Melody of Memory
-Kizuna AI - Touch the Beat！
-LITTLE NIGHTMARES -リトルナイトメア- デラックスエディション
-LITTLE NIGHTMARES Ⅱ -リトルナイトメア2-
-LITTLE NIGHTMARES Ⅲ -リトルナイトメア3-
-LOOP8(ループ８)
-MAGLAM LORD / マグラム ロード
-METAL GEAR：MASTER COLLEDCTION Vol.1
-MuSIGuS!
-NINJA GAIDEN：マスターコレクション
-ONE PIECE ODYSSEY デラックスエディション
-ONE PIECE 海賊無双４
-ONI - 空と風の哀歌
-planetaron～ちいさなほしのゆめ＆雪園球～
-Pokemon LEGENDS アルセウス
-RE:D Cherishi
-Re:ゼロから始める異世界生活 偽りの王選候補
-REYNATIS！レナティス
-RWBY アロウフェル
-SD シン・仮面ライダー 乱舞
-SDガンダム ジージェネレーション クロスレイズ
-SDガンダム バトルアライアンス
-SHINOBI 復讐の斬撃
-SNKヒロインズ Tag Team Frenzy
-Strawberry Nauts -ストロベリーノーツ-
-SUPER BOMBERMAN R スーパーボンバーマンR
-The DioField Chronicle
-THE KING OF FIGHTERS XⅤ GLOBAL MATCH
-アーキタイプ・アーカディア
-アークオブアルケミスト for Nintendo Switch
-アイドル雀士スーチーパイ サターントリビュート
-アオナツライン
-あかゆにゅ～～む！
-あかゆにゅ～～む！R
-アサツグトリ
-アズールレーン クロスウェーブ
-アストラルチェイン
-アナザーコード リフレクション：2つの記憶＋記憶の扉
-アノニマス・コード
-アルカナ・アルケミア
-イース・メモワール -セルセタの樹海-
-イース・メモワール -フェルガナの誓い-
-イースX　-ノーディクス-
-いけにえと雪のセツナ
-インフィニティ ストラッシュ ドラゴンクエスト ダイの大冒険
-ウィッチスガーデン
-エヴァーメイデン　～堕落の園の乙女たち～
-エンドリング - エクスティンクション イズ フォーエバー
-オクトパストラベラー
-オクトパストラベラーⅡ
-オバケイドロ！
-オメガラビリンス ライフ
-ガールズフランティッククラン
-カプコン ファイティング コレクション
-カプコン ベルトアクション コレクション
-かまいたちの夜×3
-ガラス姫と鏡の従者
-カルマルカ＊サークル
-キストリロジー
-キャサリン・フルボディ for Nintendo Switch
-キャプテン翼 RISE OF NEW CHAMPION
-キルラキル ザ・ゲーム - 異布 -
-クダンノフォークロア
-クドわすたー Converted Edtion
-クライマキナ　/　CRYMACHINA
-グリザイア ファントムトリガー 01 to 05
-グリザイア ファントムトリガー 5.5 to 08
-グリザイアの果実・迷宮・楽園 フルパッケージ
-クロックタワー・リワインド
-けものみち☆ガーリッシュスクエア
-コットン ガーディアンフォース サターントレビュート
-この世の果てで恋を唄う少女YU-NO
-ザ・ランブルフィッシュ2
-サガ エメラルド ビヨンド
-シャイニング・レゾナンス リフレイン ◎
-シャドウバース チャンピオンズバトル
-シャドウバース チャンピオンズバトル レジェンダリーエディション
-ジュエリー・ハーツ・アカデミア
-シロガネ×スピリッツ！
-シロナガス島への帰還
-じんるいのみなさんへ
-スーパーバレットブレイク
-スーパーマリオ 3Dコレクション
-スーパーマリオ 3Dワールド＋フューリーワールド
-スーパーマリオ オデッセイ
-スーパーマリオRPG
-スーパーマリオブラザーズ ワンダー
-スーパーロボット大戦30
-スーパーロボット大戦T
-スーパーロボット大戦V
-スーパーロボット大戦X
-スターオーシャン セカンドストーリー R
-ゼノブレイド ディフィニティブ・エディション
-ゼノブレイド2
-ゼノブレイド2 黄金の国イーラ
-ゼノブレイド3
-ゼルダの伝説 ティアーズ オブ ザ キングダム
-ゼルダの伝説 ブレス オブ ザ ワイルド
-ゼルダの伝説 知恵のかりもの
-ゼルダ伝説 スカイウォーズ HD
-ゼルダ無双 ハイラルオールスターズDX
-ゼルダ無双 厄災の黙示録
-ソードアート・オンライン -ホロウ・リアリゼーション- DELUXE EDTION
-ソードアート・オンライン フェイタル・バレットCOMPLETE EDTION
-ソニックフロンティア
-その日の獣には、
-ダウンタウン熱血物語SP
-タクティクスオウガ リボーン
-ダブルドラゴンコレクション
-ダンガンロンパ トリロジーパック + ハッピーダンガンロンパS 超高校級の南国サイコロ合宿
-チョコボGP
-テイルズ オブ グレイセス エフ リマスター
-テイルズ オブ シンフォニア リマスター
-デジモンサヴァイブ
-デッド オア スクール ◎
-トライアングルストラテジー
-ドラゴンクエスト 9 S ◎
-ドラゴンクエスト トレジャーズ 蒼き瞳と大空の羅針盤
-ドラゴンクエストⅢ そして伝説へ…
-ドラゴンクエストヒーローズⅠ&Ⅱ for Nintendo Switch ◎
-ドラゴンボールZKAKAROT + 新たなる覚醒セット
-トリスティア リストア
-トリニティ レガシー
-ニーア オートマタ ジ エンド オブ ヨルハ エディション
-ハーヴェストオーバーレイ + 彼女はオレからはなれない
-ハジラブ -Making*Lovers-
-バテナの塔 -The Tower of Children-
-パワプロクンポケットR
-ピクミン1+2
-ピクミン3 デラックス ◎
-ピクミン4 ◎
-ファイナルファンタジー・クリスタルクロニクル リマスター
-ファイヤーエムブレム エンゲージ
-ファイヤーエムブレム 風花雪月
-ファイヤーエムブレム無双
-ファイヤーエムブレム無双 風花雪月
-ファミコン探偵倶楽部 笑み男
-フォワード・トゥ・ザ-スカイ FORWARD TO THE SKY
-ふたごうさぎのご近所ツーリズモ
-ふゆから、くるる。
-プライミニスター
-プログレスオーダーズ
-フロントミッション ザ・ファースト：リメイク
-ベヨネッタ
-ベヨネッタ2
-ベヨネッタ3
-ペルソナ5 ザ・ロイヤル
-ペルソナ５ タクテッカ
-ポーションミクス シルヴィアの魔法薬店
-ポケットモンスター シャイニングパール
-ポケットモンスター ブリリアントダイヤモンド
-ポケモンモンスター スカーレット
-ポケモンモンスター バイオレット
-マリオ＆ルイージRPG　ブラザーシップ！
-マリオ＋ラビッツ ギャラクシーバトル
-マリオカート8 デラックス
-メタリックチャイルド
-メトロイド ドレッド
-メトロイドプライム リマスター
-メモリーズオフ イノサンフィーユ
-モナーク！Manark
-やはりゲームでも俺の青春ラブコメはまちがっている。＆続 おまとめセット
-ヤマノススメ Next Summit ～あの山に、もう1度～
-ライブアライブ
-リアセカイ
-ルイージマンション２ HD
-ルイージマンション3
-ローズ島戦記 -ディードリット・イン・ワンダーラビリンス-
-ロックマンエグゼ アドバンスコレクション
-ロボティクス・ノーツ お得セット
-ロボティクス・ノーツ ダッシュ
-ロマンシング サガ２ リベンジオブザセブン
-ロリポップチェーンソー リポップ
-ワールドエンド・シンドローム
-伊達政宗は眠らない - From AI:ソムニウムファイル
-英雄伝説 閃の軌跡Ⅰ：改 -Thors Military Academy 1204-
-英雄伝説 閃の軌跡Ⅱ：改 -The Erebonian Civil War-
-英雄伝説 閃の軌跡Ⅲ
-英雄伝説 碧の軌跡：改
-英雄伝説 零の軌跡：改
-英雄伝説 黎の軌跡 for Nitendo Switch
-英雄伝説 黎の軌跡Ⅱ for Nitendo Switch
-果つることなき未来ヨリ
-奇々怪界 黒マントの謎
-帰ってきた 名探偵ピカチュウ
-逆転裁判1&2 御剣セレクション
-逆転裁判４５６ 成歩堂セレクション
-月の彼方で逢いましょう
-剣と魔法と学園クエスト。
-幻想水滸伝Ⅰ＆Ⅱ HDリマスター
-五等分の花嫁 ことぱずストーリー
-罪ノ光ランデヴー
-屍喰らいの冒メシ
-十三機兵防衛圏
-重装騎兵レイノス２ サターントリビュート
-初恋サンカイメ
-女鬼橋二 釈魂路
-新すばらしきこのせかい
-新宿葬命
-真 流行り神 1・2パック
-真・女神転生Ⅲ NOCTUREN HD REMASTER
-神箱 -Mythotlogy of Cube-
-神様のような君へ
-制服カノジョ
-制服カノジョ 2
-制服カノジョ 2.5
-制服カノジョ　まよいこエンゲージ
-星のカービィ ディスカバリー ◎
-聖剣伝説3 トライアルズ オブ マナ
-聖剣伝説コレクション
-聖塔神記 トリニティトリガー
-雪ん娘大旋風～さゆきとこゆきのひえひえ大旋風～
-千の刃濤、桃花染の皇姫
-戦国＋恋姫X～乙女絢爛☆戦国絵巻～ 北条家騒乱編
-大乱闘スマッシュブラザーズ SPECIAL
-智代アフター～It's a Wonderfull Life～CS Edition
-超次次元ゲイム ネプテューヌ Re;Birth1
-超次次元ゲイム ネプテューヌ Re;Birth2 SISTERS GENERATION
-超次次元ゲイム ネプテューヌ Re;Birth3 V CENTURY
-超探偵事件簿 レインコード
-天穂のサクナヒメ
-都市伝説解体センター
-東京ザナドゥeX+ for Nintendo Switch
-東亰ザイコデミック 公安調査庁特別事象科学情報分析室 特殊捜査事件簿
-桃太郎電鉄 ～昭和 平成 令和も定番！～
-桃太郎電鉄ワールド ～地球は希望でまわってる！～
-那由多の軌跡 アド・アストラ
-百英雄伝
-風のクロノア 1&2アンコール
-放課後シンデレラ
-放課後シンデレラ2
-魔界戦記ディスガイア5
-魔界戦記ディスガイア6
-魔界戦記ディスガイア7
-魔道物語 フィアと不思議な学校
-魔法使いの嫁 盛夏の幻と夢見る旅路
-密室のサクリファリス！ABYSS OF SACRIFICE
-夢幻戦士ヴァリス COLLECTION
-夢現Re:Master Bundle pack
-冥契のルペルカリア
-悠久のカンパネラ
-有翼のフロイライン Wing of Darkness
-遊戯王 アーリーデイズコレクション
-遊戯王ラッシュデュエル 最強バトルロイヤル!!
-陽春白雪Lyrica＆続陽春白雪 綺星諧調Lyrica2 Stars Align
-螺旋麗嬢スパイラル御嬢様 超髪のマキナ
-零 ～濡鴉の巫女～
-恋する彼女の不器用な舞台
-冤罪執行遊戯ユルキル
-滄海天記`.split('\n').filter(t => t.trim());
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal" role="dialog" aria-modal="true">
+        <p id="modalText"></p>
+        <div class="modal-btns">
+          <button class="btn-cancel" id="modalCancel" type="button">キャンセル</button>
+          <button class="btn-ok" id="modalOk" type="button">OK</button>
+        </div>
+      </div>
+    </div>
 
-    const STORAGE_KEY = "switch_2column_v1";
-    let masterList = [];
+    <script>
+      // --- 初期データ (275本) ---
+      var DEFAULT_DATA = ("2045、月より。\nAIR\nBLUE REFLECTION TIE/帝\nCaligula2 -カリギュラ２-\nCLANNAD\nCLANNAD 光見守る坂道で\nCONTRA ROGUE CORPS 魂斗羅 ローグ コープス\nCRISIS CORE -FINAL FANTASY VII- REUNION\nCRYSTER -クライスタ-\nD.C.Re:tune ～ダ・カーポ～ リチューン\nDeepOne\nENDER LILIES: Quietus of the Knights\nFAMAGIA(ファーマギア)\nFate/Samurai Remnant\nFINAL FANTASY Ⅰ～Ⅵ COLLECTION MEMORIAL PACKAGE\nFLOWERS 四季\nFREDERICA(フレデリカ)\nHarmonia\nHHG 女神の終焉\nHIGTSPPD Etoile Paddocl Starirs -ハイスピードエトワール パドックストーリーズ-\nHOLLOW KNIGT -ホローナイト-\nJINKI Infinity\nJINKI RESURRECHION ジンキ・リザレクション\nJUMP FORCE デラックスエディション\nKanon\nKINGDOM HEARTS Melody of Memory\nKizuna AI - Touch the Beat！\nLITTLE NIGHTMARES -リトルナイトメア- デラックスエディション\nLITTLE NIGHTMARES Ⅱ -リトルナイトメア2-\nLITTLE NIGHTMARES Ⅲ -リトルナイトメア3-\nLOOP8(ループ８)\nMAGLAM LORD / マグラム ロード\nMETAL GEAR：MASTER COLLEDCTION Vol.1\nMuSIGuS!\nNINJA GAIDEN：マスターコレクション\nONE PIECE ODYSSEY デラックスエディション\nONE PIECE 海賊無双４\nONI - 空と風の哀歌\nplanetaron～ちいさなほしのゆめ＆雪園球～\nPokemon LEGENDS アルセウス\nRE:D Cherishi\nRe:ゼロから始める異世界生活 偽りの王選候補\nREYNATIS！レナティス\nRWBY アロウフェル\nSD シン・仮面ライダー 乱舞\nSDガンダム ジージェネレーション クロスレイズ\nSDガンダム バトルアライアンス\nSHINOBI 復讐の斬撃\nSNKヒロインズ Tag Team Frenzy\nStrawberry Nauts -ストロベリーノーツ-\nSUPER BOMBERMAN R スーパーボンバーマンR\nThe DioField Chronicle\nTHE KING OF FIGHTERS XⅤ GLOBAL MATCH\nアーキタイプ・アーカディア\nアークオブアルケミスト for Nintendo Switch\nアイドル雀士スーチーパイ サターントリビュート\nアオナツライン\nあかゆにゅ～～む！\nあかゆにゅ～～む！R\nアサツグトリ\nアズールレーン クロスウェーブ\nアストラルチェイン\nアナザーコード リフレクション：2つの記憶＋記憶の扉\nアノニマス・コード\nアルカナ・アルケミア\nイース・メモワール -セルセタの樹海-\nイース・メモワール -フェルガナの誓い-\nイースX　-ノーディクス-\nいけにえと雪のセツナ\nインフィニティ ストラッシュ ドラゴンクエスト ダイの大冒険\nウィッチスガーデン\nエヴァーメイデン　～堕落の園の乙女たち～\nエンドリング - エクスティンクション イズ フォーエバー\nオクトパストラベラー\nオクトパストラベラーⅡ\nオバケイドロ！\nオメガラビリンス ライフ\nガールズフランティッククラン\nカプコン ファイティング コレクション\nカプコン ベルトアクション コレクション\nかまいたちの夜×3\nガラス姫と鏡の従者\nカルマルカ＊サークル\nキストリロジー\nキャサリン・フルボディ for Nintendo Switch\nキャプテン翼 RISE OF NEW CHAMPION\nキルラキル ザ・ゲーム - 異布 -\nクダンノフォークロア\nクドわすたー Converted Edtion\nクライマキナ　/　CRYMACHINA\nグリザイア ファントムトリガー 01 to 05\nグリザイア ファントムトリガー 5.5 to 08\nグリザイアの果実・迷宮・楽園 フルパッケージ\nクロックタワー・リワインド\nけものみち☆ガーリッシュスクエア\nコットン ガーディアンフォース サターントレビュート\nこの世の果てで恋を唄う少女YU-NO\nザ・ランブルフィッシュ2\nサガ エメラルド ビヨンド\nシャイニング・レゾナンス リフレイン ◎\nシャドウバース チャンピオンズバトル\nシャドウバース チャンピオンズバトル レジェンダリーエディション\nジュエリー・ハーツ・アカデミア\nシロガネ×スピリッツ！\nシロナガス島への帰還\nじんるいのみなさんへ\nスーパーバレットブレイク\nスーパーマリオ 3Dコレクション\nスーパーマリオ 3Dワールド＋フューリーワールド\nスーパーマリオ オデッセイ\nスーパーマリオRPG\nスーパーマリオブラザーズ ワンダー\nスーパーロボット大戦30\nスーパーロボット大戦T\nスーパーロボット大戦V\nスーパーロボット大戦X\nスターオーシャン セカンドストーリー R\nゼノブレイド ディフィニティブ・エディション\nゼノブレイド2\nゼノブレイド2 黄金の国イーラ\nゼノブレイド3\nゼルダの伝説 ティアーズ オブ ザ キングダム\nゼルダの伝説 ブレス オブ ザ ワイルド\nゼルダの伝説 知恵のかりもの\nゼルダ伝説 スカイウォーズ HD\nゼルダ無双 ハイラルオールスターズDX\nゼルダ無双 厄災の黙示録\nソードアート・オンライン -ホロウ・リアリゼーション- DELUXE EDTION\nソードアート・オンライン フェイタル・バレットCOMPLETE EDTION\nソニックフロンティア\nその日の獣には、\nダウンタウン熱血物語SP\nタクティクスオウガ リボーン\nダブルドラゴンコレクション\nダンガンロンパ トリロジーパック + ハッピーダンガンロンパS 超高校級の南国サイコロ合宿\nチョコボGP\nテイルズ オブ グレイセス エフ リマスター\nテイルズ オブ シンフォニア リマスター\nデジモンサヴァイブ\nデッド オア スクール ◎\nトライアングルストラテジー\nドラゴンクエスト 9 S ◎\nドラゴンクエスト トレジャーズ 蒼き瞳と大空の羅針盤\nドラゴンクエストⅢ そして伝説へ…\nドラゴンクエストヒーローズⅠ&Ⅱ for Nintendo Switch ◎\nドラゴンボールZKAKAROT + 新たなる覚醒セット\nトリスティア リストア\nトリニティ レガシー\nニーア オートマタ ジ エンド オブ ヨルハ エディション\nハーヴェストオーバーレイ + 彼女はオレからはなれない\nハジラブ -Making*Lovers-\nバテナの塔 -The Tower of Children-\nパワプロクンポケットR\nピクミン1+2\nピクミン3 デラックス ◎\nピクミン4 ◎\nファイナルファンタジー・クリスタルクロニクル リマスター\nファイヤーエムブレム エンゲージ\nファイヤーエムブレム 風花雪月\nファイヤーエムブレム無双\nファイヤーエムブレム無双 風花雪月\nファミコン探偵倶楽部 笑み男\nフォワード・トゥ・ザ-スカイ FORWARD TO THE SKY\nふたごうさぎのご近所ツーリズモ\nふゆから、くるる。\nプライミニスター\nプログレスオーダーズ\nフロントミッション ザ・ファースト：リメイク\nベヨネッタ\nベヨネッタ2\nベヨネッタ3\nペルソナ5 ザ・ロイヤル\nペルソナ５ タクテッカ\nポーションミクス シルヴィアの魔法薬店\nポケットモンスター シャイニングパール\nポケットモンスター ブリリアントダイヤモンド\nポケモンモンスター スカーレット\nポケモンモンスター バイオレット\nマリオ＆ルイージRPG　ブラザーシップ！\nマリオ＋ラビッツ ギャラクシーバトル\nマリオカート8 デラックス\nメタリックチャイルド\nメトロイド ドレッド\nメトロイドプライム リマスター\nメモリーズオフ イノサンフィーユ\nモナーク！Manark\nやはりゲームでも俺の青春ラブコメはまちがっている。＆続 おまとめセット\nヤマノススメ Next Summit ～あの山に、もう1度～\nライブアライブ\nリアセカイ\nルイージマンション２ HD\nルイージマンション3\nローズ島戦記 -ディードリット・イン・ワンダーラビリンス-\nロックマンエグゼ アドバンスコレクション\nロボティクス・ノーツ お得セット\nロボティクス・ノーツ ダッシュ\nロマンシング サガ２ リベンジオブザセブン\nロリポップチェーンソー リポップ\nワールドエンド・シンドローム\n伊達政宗は眠らない - From AI:ソムニウムファイル\n英雄伝説 閃の軌跡Ⅰ：改 -Thors Military Academy 1204-\n英雄伝説 閃の軌跡Ⅱ：改 -The Erebonian Civil War-\n英雄伝説 閃の軌跡Ⅲ\n英雄伝説 碧の軌跡：改\n英雄伝説 零の軌跡：改\n英雄伝説 黎の軌跡 for Nitendo Switch\n英雄伝説 黎の軌跡Ⅱ for Nitendo Switch\n果つることなき未来ヨリ\n奇々怪界 黒マントの謎\n帰ってきた 名探偵ピカチュウ\n逆転裁判1&2 御剣セレクション\n逆転裁判４５６ 成歩堂セレクション\n月の彼方で逢いましょう\n剣と魔法と学園クエスト。\n幻想水滸伝Ⅰ＆Ⅱ HDリマスター\n五等分の花嫁 ことぱずストーリー\n罪ノ光ランデヴー\n屍喰らいの冒メシ\n十三機兵防衛圏\n重装騎兵レイノス２ サターントリビュート\n初恋サンカイメ\n女鬼橋二 釈魂路\n新すばらしきこのせかい\n新宿葬命\n真 流行り神 1・2パック\n真・女神転生Ⅲ NOCTUREN HD REMASTER\n神箱 -Mythotlogy of Cube-\n神様のような君へ\n制服カノジョ\n制服カノジョ 2\n制服カノジョ 2.5\n制服カノジョ　まよいこエンゲージ\n星のカービィ ディスカバリー ◎\n聖剣伝説3 トライアルズ オブ マナ\n聖剣伝説コレクション\n聖塔神記 トリニティトリガー\n雪ん娘大旋風～さゆきとこゆきのひえひえ大旋風～\n千の刃濤、桃花染の皇姫\n戦国＋恋姫X～乙女絢爛☆戦国絵巻～ 北条家騒乱編\n大乱闘スマッシュブラザーズ SPECIAL\n智代アフター～It's a Wonderfull Life～CS Edition\n超次次元ゲイム ネプテューヌ Re;Birth1\n超次次元ゲイム ネプテューヌ Re;Birth2 SISTERS GENERATION\n超次次元ゲイム ネプテューヌ Re;Birth3 V CENTURY\n超探偵事件簿 レインコード\n天穂のサクナヒメ\n都市伝説解体センター\n東京ザナドゥeX+ for Nintendo Switch\n東亰ザイコデミック 公安調査庁特別事象科学情報分析室 特殊捜査事件簿\n桃太郎電鉄 ～昭和 平成 令和も定番！～\n桃太郎電鉄ワールド ～地球は希望でまわってる！～\n那由多の軌跡 アド・アストラ\n百英雄伝\n風のクロノア 1&2アンコール\n放課後シンデレラ\n放課後シンデレラ2\n魔界戦記ディスガイア5\n魔界戦記ディスガイア6\n魔界戦記ディスガイア7\n魔道物語 フィアと不思議な学校\n魔法使いの嫁 盛夏の幻と夢見る旅路\n密室のサクリファリス！ABYSS OF SACRIFICE\n夢幻戦士ヴァリス COLLECTION\n夢現Re:Master Bundle pack\n冥契のルペルカリア\n悠久のカンパネラ\n有翼のフロイライン Wing of Darkness\n遊戯王 アーリーデイズコレクション\n遊戯王ラッシュデュエル 最強バトルロイヤル!!\n陽春白雪Lyrica＆続陽春白雪 綺星諧調Lyrica2 Stars Align\n螺旋麗嬢スパイラル御嬢様 超髪のマキナ\n零 ～濡鴉の巫女～\n恋する彼女の不器用な舞台\n冤罪執行遊戯ユルキル\n滄海天記").split("\n").filter(function (t) { return t.trim(); });
 
-    function init() {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved && JSON.parse(saved).length > 0) {
-            masterList = JSON.parse(saved);
+      // 貼ってもらった一覧（275本）で入れ替えた版。
+      // 「反映されない」対策：保存データにはデータの版（DATA_VERSION）を一緒に
+      // 保存し、開いたときに版が違えば端末に残った前回のリストは使わず、
+      // 初期データ（275本）で開く。版が同じときだけ前回の続きを使う。
+      // 今回（2026-12-27 の「また251にもどったよ」の依頼）で版と保存キーを新しくしたので、
+      // 端末に残った251本のリストは使わず、貼ってもらった275本で開き直す
+      var DATA_VERSION = "swichi-275-20261227-replace4";
+      var STORAGE_KEY = "switch_2column_v5_swichi275";
+      var PENDING_KEY = "switch_2column_pending_v5_swichi275";
+      var VERSION_KEY = "switch_2column_version_v5_swichi275";
+      // 前の版で使っていた保存キー（残っていると古いリストの元になるため掃除する）
+      var OLD_KEYS = [
+        "switch_2column_v1",
+        "switch_2column_v2_swichi",
+        "switch_2column_pending_v2_swichi",
+        "switch_2column_v3_swichi",
+        "switch_2column_pending_v3_swichi",
+        "switch_2column_version_v3_swichi",
+        "switch_2column_v4_swichi",
+        "switch_2column_pending_v4_swichi",
+        "switch_2column_version_v4_swichi"
+      ];
+      var masterList = [];
+      var modalCallback = null;
+      // 削除予定（ボタン押下時はここに入るだけ。少し遅れて実際に削除する）
+      // pendingDeletes は「タイトル名 → 実際に削除する時刻」。あわせて保存しておき、
+      // 削除までの間にページを閉じたり再読み込みしても、削除予定が消えて
+      // タイトルが元に戻ってしまわないようにする
+      var pendingDeletes = {};
+      var pendingTimers = {};
+      var DELETE_DELAY_MS = 6000;
+
+      function showModal(message, okLabel, okClass, onOk) {
+        document.getElementById("modalText").textContent = message;
+        var okBtn = document.getElementById("modalOk");
+        okBtn.textContent = okLabel;
+        okBtn.className = "btn-ok" + (okClass ? " " + okClass : "");
+        modalCallback = onOk;
+        document.getElementById("modalOverlay").classList.add("open");
+      }
+      function closeModal() {
+        document.getElementById("modalOverlay").classList.remove("open");
+        modalCallback = null;
+      }
+      document.getElementById("modalOk").addEventListener("click", function () {
+        var cb = modalCallback;
+        closeModal();
+        if (cb) cb();
+      });
+      document.getElementById("modalCancel").addEventListener("click", closeModal);
+      document.getElementById("modalOverlay").addEventListener("click", function (e) {
+        if (e.target === this) closeModal();
+      });
+
+      function setStatus(msg, isError) {
+        var el = document.getElementById("statusMsg");
+        el.textContent = msg || "";
+        el.className = "status-msg" + (isError ? " error" : "");
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(masterList));
+          localStorage.setItem(VERSION_KEY, DATA_VERSION);
+        } catch (e) {}
+      }
+
+      function savePending() {
+        try { localStorage.setItem(PENDING_KEY, JSON.stringify(pendingDeletes)); } catch (e) {}
+      }
+
+      function armPendingTimer(name) {
+        clearTimeout(pendingTimers[name]);
+        var delay = pendingDeletes[name] - Date.now();
+        if (delay < 0) delay = 0;
+        pendingTimers[name] = setTimeout(function () { commitDelete(name); }, delay);
+      }
+
+      function clearAllPending() {
+        Object.keys(pendingTimers).forEach(function (name) { clearTimeout(pendingTimers[name]); });
+        pendingTimers = {};
+        pendingDeletes = {};
+        savePending();
+      }
+
+      // リストの掃除：文字列でないもの・空のもの・同じタイトルの重複を取り除く。
+      // 削除予定はタイトル名で管理しているため、重複があると
+      // 「表示される件数」と「実際の本数」がずれてしまう
+      function normalizeList(list) {
+        var seen = {};
+        var out = [];
+        list.forEach(function (t) {
+          if (typeof t !== "string") return;
+          if (!t.trim()) return;
+          if (seen[t]) return;
+          seen[t] = true;
+          out.push(t);
+        });
+        return out;
+      }
+
+      function init() {
+        // 前の版の保存キーが残っていれば掃除する
+        try {
+          OLD_KEYS.forEach(function (k) { localStorage.removeItem(k); });
+        } catch (e) {}
+        var savedVersion = null;
+        try { savedVersion = localStorage.getItem(VERSION_KEY); } catch (e) {}
+        var sameVersion = savedVersion === DATA_VERSION;
+        if (sameVersion) {
+          // 版が同じ＝同じファイルの続き。前回保存したリストを引き継ぐ
+          var saved = null;
+          try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+          if (saved) {
+            try {
+              var parsed = JSON.parse(saved);
+              if (Array.isArray(parsed) && parsed.length > 0) masterList = normalizeList(parsed);
+            } catch (e) {}
+          }
         } else {
-            masterList = [...DEFAULT_DATA];
+          // 版が違う＝新しいファイルが反映されたところ。
+          // 端末に残った前回のリストと削除予定は使わず、初期データで開く
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(PENDING_KEY);
+          } catch (e) {}
         }
+        if (!masterList.length) masterList = normalizeList(DEFAULT_DATA);
+        if (sameVersion) restorePending();
         render();
-    }
+      }
 
-    function render(keyword = "") {
-        const listArea = document.getElementById('listArea');
-        const countDisplay = document.getElementById('totalCount');
+      // 前回開いていたときに押した削除が残っていれば引き継ぐ。
+      // 削除時刻を過ぎていたものはその場で削除し、まだのものは残り時間で予約し直す
+      function restorePending() {
+        var savedPending = null;
+        try { savedPending = localStorage.getItem(PENDING_KEY); } catch (e) {}
+        if (!savedPending) return;
+        var parsedPending = null;
+        try { parsedPending = JSON.parse(savedPending); } catch (e) {}
+        if (!parsedPending || typeof parsedPending !== "object") return;
+        var now = Date.now();
+        Object.keys(parsedPending).forEach(function (name) {
+          var deadline = parsedPending[name];
+          if (typeof deadline !== "number") return;
+          if (masterList.indexOf(name) === -1) return;
+          if (deadline <= now) {
+            masterList = masterList.filter(function (t) { return t !== name; });
+          } else {
+            pendingDeletes[name] = deadline;
+            armPendingTimer(name);
+          }
+        });
+        savePending();
+      }
+
+      function render() {
+        var keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+        var listArea = document.getElementById("listArea");
         listArea.innerHTML = "";
 
-        let displayList = masterList.filter(t => t.toLowerCase().includes(keyword.toLowerCase()));
-        displayList.sort((a, b) => a.localeCompare(b, 'ja'));
+        var displayList = masterList.filter(function (t) {
+          return !pendingDeletes[t] && t.toLowerCase().indexOf(keyword) !== -1;
+        });
+        displayList.sort(function (a, b) { return a.localeCompare(b, "ja"); });
 
-        displayList.forEach((name, i) => {
-            const div = document.createElement('div');
-            div.className = 'item';
-            div.innerHTML = `<span class="item-name">${name}</span>
-                             <button class="btn-del" onclick="deleteItem('${name.replace(/'/g, "\\'")}')">削除</button>`;
-            listArea.appendChild(div);
+        if (displayList.length === 0) {
+          var empty = document.createElement("div");
+          empty.className = "empty-msg";
+          empty.textContent = keyword ? "見つかりませんでした" : "タイトルがありません";
+          listArea.appendChild(empty);
+        }
+
+        displayList.forEach(function (name) {
+          var div = document.createElement("div");
+          div.className = "item";
+          var span = document.createElement("span");
+          span.className = "item-name";
+          span.textContent = name;
+          var btn = document.createElement("button");
+          btn.className = "btn-del";
+          btn.type = "button";
+          btn.textContent = "削除";
+          btn.addEventListener("click", function () { deleteItem(name, div); });
+          div.appendChild(span);
+          div.appendChild(btn);
+          listArea.appendChild(div);
         });
 
-        countDisplay.innerText = masterList.length;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(masterList));
-    }
+        document.getElementById("totalCount").textContent =
+          masterList.length - Object.keys(pendingDeletes).length;
+        updatePendingBar();
+        save();
+      }
 
-    function addItem() {
-        const input = document.getElementById('addInput');
-        if (input.value.trim()) {
-            masterList.push(input.value.trim());
-            input.value = "";
-            render();
+      function updatePendingBar() {
+        var names = Object.keys(pendingDeletes);
+        var bar = document.getElementById("pendingBar");
+        if (names.length === 0) {
+          bar.classList.remove("show");
+          return;
         }
-    }
+        var label = names.length === 1 ? "「" + names[0] + "」" : names.length + "件";
+        document.getElementById("pendingText").textContent =
+          label + " を削除予定です（まもなく削除されます）";
+        bar.classList.add("show");
+      }
 
-    function runSearch() {
-        render(document.getElementById('searchInput').value.trim());
-    }
-
-    function resetSearch() {
-        document.getElementById('searchInput').value = "";
+      function commitDelete(name) {
+        if (!pendingDeletes[name]) return;
+        clearTimeout(pendingTimers[name]);
+        delete pendingTimers[name];
+        delete pendingDeletes[name];
+        savePending();
+        masterList = masterList.filter(function (t) { return t !== name; });
         render();
-    }
+      }
 
-    function deleteItem(target) {
-        if (confirm(`「${target}」を削除しますか？`)) {
-            masterList = masterList.filter(t => t !== target);
-            render();
+      function commitAllPending() {
+        var names = Object.keys(pendingDeletes);
+        clearAllPending();
+        names.forEach(function (name) {
+          masterList = masterList.filter(function (t) { return t !== name; });
+        });
+        render();
+      }
+
+      function undoPending() {
+        clearAllPending();
+        render();
+      }
+
+      // --- 似た名前の検出 ---
+      // 空白・記号・大文字小文字・全角半角の違いは取り除いて比べる
+      function normalizeTitle(s) {
+        var t = "";
+        try { t = String(s).normalize("NFKC"); } catch (e) { t = String(s); }
+        return t.toLowerCase()
+          .replace(/[\s　]+/g, "")
+          .replace(/[・:：\/／\\|｜\-—–ー~～_＿+＋*＊#＃@＠&＆!！?？.,、。'"“”‘’`´()（）\[\]【】「」『』<>＜＞《》]/g, "");
+      }
+      function levenshtein(a, b) {
+        if (a === b) return 0;
+        if (!a.length) return b.length;
+        if (!b.length) return a.length;
+        var prev = [], cur = [], i, j;
+        for (j = 0; j <= b.length; j++) prev[j] = j;
+        for (i = 1; i <= a.length; i++) {
+          cur[0] = i;
+          for (j = 1; j <= b.length; j++) {
+            var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+            cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+          }
+          var tmp = prev; prev = cur; cur = tmp;
         }
-    }
+        return prev[b.length];
+      }
+      function bigramDice(a, b) {
+        if (a === b) return 1;
+        if (a.length < 2 || b.length < 2) return 0;
+        var map = {}, i, count = 0;
+        for (i = 0; i < a.length - 1; i++) {
+          var g = a.substr(i, 2);
+          map[g] = (map[g] || 0) + 1;
+        }
+        for (i = 0; i < b.length - 1; i++) {
+          var g2 = b.substr(i, 2);
+          if (map[g2]) { map[g2]--; count++; }
+        }
+        return (2 * count) / ((a.length - 1) + (b.length - 1));
+      }
+      function longestCommonSubstringLen(a, b) {
+        if (!a.length || !b.length) return 0;
+        var prev = [], cur = [], i, j, best = 0;
+        for (j = 0; j <= b.length; j++) prev[j] = 0;
+        for (i = 1; i <= a.length; i++) {
+          cur[0] = 0;
+          for (j = 1; j <= b.length; j++) {
+            if (a.charAt(i - 1) === b.charAt(j - 1)) {
+              cur[j] = prev[j - 1] + 1;
+              if (cur[j] > best) best = cur[j];
+            } else {
+              cur[j] = 0;
+            }
+          }
+          var tmp = prev; prev = cur; cur = tmp;
+        }
+        return best;
+      }
+      function similarityScore(normA, normB) {
+        if (!normA || !normB) return 0;
+        if (normA === normB) return 1;
+        var maxLen = Math.max(normA.length, normB.length);
+        var minLen = Math.min(normA.length, normB.length);
+        var levRatio = 1 - levenshtein(normA, normB) / maxLen;
+        var dice = bigramDice(normA, normB);
+        var score = Math.max(levRatio, dice);
+        // 一方が他方を含む（「制服カノジョ」と「制服カノジョ2」のような続編・違い）
+        if (minLen >= 3 && (normA.indexOf(normB) !== -1 || normB.indexOf(normA) !== -1)) {
+          score = Math.max(score, 0.88);
+        } else if (minLen >= 4) {
+          var lcs = longestCommonSubstringLen(normA, normB);
+          if (lcs >= 5 && lcs / minLen >= 0.55) score = Math.max(score, 0.62 + (lcs / minLen) * 0.2);
+        }
+        return score;
+      }
+      // 似たタイトルを類似度が高い順に最大3件返す（完全一致は含めない）
+      function findSimilarTitles(value) {
+        var norm = normalizeTitle(value);
+        if (!norm || norm.length < 2) return [];
+        var results = [];
+        masterList.forEach(function (name) {
+          if (name === value) return;
+          if (pendingDeletes[name]) return;
+          var score = similarityScore(norm, normalizeTitle(name));
+          if (score >= 0.6) results.push({ name: name, score: score });
+        });
+        results.sort(function (x, y) { return y.score - x.score; });
+        return results.slice(0, 3);
+      }
+      function hideSimilarWarning() {
+        var el = document.getElementById("similarWarning");
+        el.classList.remove("show");
+        el.innerHTML = "";
+      }
+      function showSimilarWarning(similar, addedValue) {
+        var el = document.getElementById("similarWarning");
+        if (!similar.length) { hideSimilarWarning(); return; }
+        el.innerHTML = "";
+        var title = document.createElement("span");
+        title.className = "similar-title";
+        title.textContent = addedValue
+          ? "⚠ かぶっているかも：「" + addedValue + "」を追加しましたが、似た名前があります"
+          : "⚠ かぶっているかも：似た名前がすでにあります（追加はできます）";
+        el.appendChild(title);
+        var ul = document.createElement("ul");
+        similar.forEach(function (item) {
+          var li = document.createElement("li");
+          li.textContent = item.name;
+          ul.appendChild(li);
+        });
+        el.appendChild(ul);
+        el.classList.add("show");
+      }
+      // 入力中にも似た名前があればその場で警告を出す（追加ボタンはそのまま押せる）
+      function updateSimilarWarning() {
+        var value = document.getElementById("addInput").value.trim();
+        if (!value) { hideSimilarWarning(); return; }
+        if (masterList.indexOf(value) !== -1) {
+          var el = document.getElementById("similarWarning");
+          el.innerHTML = "";
+          var t = document.createElement("span");
+          t.className = "similar-title";
+          t.textContent = "⚠ 「" + value + "」はすでに登録されています";
+          el.appendChild(t);
+          el.classList.add("show");
+          return;
+        }
+        showSimilarWarning(findSimilarTitles(value), null);
+      }
 
-    function exportToFile() {
-        const data = JSON.stringify(masterList, null, 2);
-        const blob = new Blob([data], {type: 'text/plain'});
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const date = new Date().toISOString().split('T')[0];
-        a.href = url; 
-        a.download = `switch_list_${date}.txt`;
-        a.setAttribute('download', `switch_list_${date}.txt`);
+      function addItem() {
+        var input = document.getElementById("addInput");
+        var value = input.value.trim();
+        if (value) {
+          if (pendingDeletes[value]) {
+            // 削除予定のタイトルが入力されたら、追加ではなく削除の取り消しとして扱う
+            clearTimeout(pendingTimers[value]);
+            delete pendingTimers[value];
+            delete pendingDeletes[value];
+            savePending();
+            input.value = "";
+            hideSimilarWarning();
+            setStatus("「" + value + "」の削除を取り消しました");
+            render();
+          } else if (masterList.indexOf(value) !== -1) {
+            // 同じタイトルは二重に登録しない（件数がずれる原因になるため）
+            setStatus("「" + value + "」はすでに登録されています", true);
+            updateSimilarWarning();
+          } else {
+            // 似た名前があっても警告を出すだけで、追加はそのまま行う
+            var similar = findSimilarTitles(value);
+            masterList.push(value);
+            input.value = "";
+            if (similar.length) {
+              showSimilarWarning(similar, value);
+              setStatus("「" + value + "」を追加しました（似た名前があります）");
+            } else {
+              hideSimilarWarning();
+              setStatus("");
+            }
+            render();
+            // render() では警告は消えないので、追加後も警告は残る
+            if (similar.length) showSimilarWarning(similar, value);
+          }
+        }
+        input.focus();
+      }
+
+      function deleteItem(target, itemEl) {
+        if (pendingDeletes[target]) return;
+        // 削除する前にもう一度確認のポップを出す。
+        // 「削除する」を押したときだけ削除予定に入る
+        showModal("「" + target + "」を削除しますか？", "削除する", "", function () {
+          if (pendingDeletes[target]) return;
+          // まず削除予定に入れて、項目をなめらかに消す
+          pendingDeletes[target] = Date.now() + DELETE_DELAY_MS;
+          armPendingTimer(target);
+          savePending();
+          if (itemEl) {
+            itemEl.classList.add("leaving");
+            setTimeout(render, 320);
+          } else {
+            render();
+          }
+          updatePendingBar();
+          document.getElementById("totalCount").textContent =
+            masterList.length - Object.keys(pendingDeletes).length;
+        });
+      }
+
+      function exportToFile() {
+        var data = JSON.stringify(masterList, null, 2);
+        var blob = new Blob([data], { type: "text/plain" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        var date = new Date().toISOString().split("T")[0];
+        a.href = url;
+        a.download = "switch_list_" + date + ".txt";
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-    }
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        setStatus("ファイルに保存しました");
+      }
 
-    function triggerFilePicker() { document.getElementById('fileInput').click(); }
-
-    function importFromFile(files) {
-        if (files.length === 0) return;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            try {
-                const data = JSON.parse(e.target.result);
-                if (Array.isArray(data)) {
-                    if (confirm(`${data.length}件を読み込みます。上書きしてよろしいですか？`)) {
-                        masterList = data; render(); alert("完了しました！");
-                    }
-                }
-            } catch (err) { alert("正しいファイルではありません。"); }
+      function importFromFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          var data = null;
+          try { data = JSON.parse(e.target.result); } catch (err) {}
+          if (Array.isArray(data)) {
+            var cleaned = normalizeList(data);
+            showModal(cleaned.length + "件を読み込みます。上書きしてよろしいですか？", "上書きする", "blue", function () {
+              clearAllPending();
+              masterList = cleaned;
+              document.getElementById("searchInput").value = "";
+              render();
+              setStatus("復元が完了しました（" + masterList.length + "件）");
+            });
+          } else {
+            setStatus("正しいファイルではありません。", true);
+          }
         };
-        reader.readAsText(files[0]);
-    }
+        reader.readAsText(file);
+      }
 
-    init();
-</script>
+      // ページURLリンク：埋め込み表示（iframe）では target="_blank" の新規タブが
+      // 黙ってブロックされ「押しても何も起きない」ことがあるため、target は付けず、
+      // クリック時は必ず既定動作を止めて window.open で開く。
+      // 開けなかった（ブロックされた）場合だけ、この画面からサイトへ進む。
+      // ※ window.open に "noopener" を付けると成功しても null が返り判定できないため、
+      //   付けずに開き、開けた窓の opener だけを切り離す
+      var SITE_URL = "https://tuyousi0509-cyber.github.io/switch/";
+      function openSiteLink(e) {
+        e.preventDefault();
+        var w = null;
+        try { w = window.open(SITE_URL, "_blank"); } catch (err) {}
+        if (w) {
+          try { w.opener = null; } catch (err) {}
+        } else {
+          window.location.href = SITE_URL;
+        }
+      }
+      document.getElementById("siteUrlLink").addEventListener("click", openSiteLink);
+      document.getElementById("siteUrlOpen").addEventListener("click", openSiteLink);
 
-</body>
+      document.getElementById("addBtn").addEventListener("click", addItem);
+      document.getElementById("addInput").addEventListener("input", updateSimilarWarning);
+      document.getElementById("addInput").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") addItem();
+      });
+      document.getElementById("searchBtn").addEventListener("click", render);
+      document.getElementById("searchInput").addEventListener("input", render);
+      document.getElementById("searchInput").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") render();
+      });
+      document.getElementById("resetBtn").addEventListener("click", function () {
+        document.getElementById("searchInput").value = "";
+        render();
+      });
+      document.getElementById("undoBtn").addEventListener("click", undoPending);
+      document.getElementById("commitBtn").addEventListener("click", commitAllPending);
+      document.getElementById("exportBtn").addEventListener("click", exportToFile);
+      var fileInput = document.getElementById("fileInput");
+      document.getElementById("importBtn").addEventListener("click", function () { fileInput.click(); });
+      fileInput.addEventListener("change", function () {
+        importFromFile(this.files[0]);
+        this.value = "";
+      });
+
+      init();
+    </script>
+  </body>
 </html>
